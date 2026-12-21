@@ -21,6 +21,7 @@ header h1{font-size:19px;margin:0;font-weight:700}
 header span{font-size:13px;opacity:.85}
 main{max-width:640px;margin:0 auto;padding:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card.drag{border:2px dashed var(--pri);background:var(--soft)}
 .card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 .num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;font-size:13px;align-items:center;justify-content:center;flex:none}
 button,.btn{font:600 16px/1 inherit;font-family:inherit;min-height:48px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;-webkit-tap-highlight-color:transparent}
@@ -71,11 +72,11 @@ details.cl ul{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
 <main>
   <div id="unsupported" class="note warn hidden">이 기기(브라우저)에서는 영상 만들기가 지원되지 않습니다. 크롬이나 사파리 최신 버전으로 열어 주세요.</div>
 
-  <section class="card">
+  <section class="card" id="dropCard">
     <h2><span class="num">1</span>사진·영상 넣기</h2>
     <button class="pri big" id="btnPick">사진·영상 고르기</button>
     <input type="file" id="file" accept="image/*,video/*" multiple class="hidden">
-    <div class="mut" id="loadMsg" style="margin-top:8px">사진과 영상을 여러 개 한 번에 고를 수 있습니다. 넣은 순서대로 영상이 됩니다.</div>
+    <div class="mut" id="loadMsg" style="margin-top:8px">사진과 영상을 여러 개 한 번에 고를 수 있습니다. 컴퓨터에서는 이 화면으로 끌어다 놓아도 됩니다. 넣은 순서대로 영상이 됩니다.</div>
     <ul id="list"></ul>
     <div class="btns hidden" id="listBtns" style="margin-top:8px"><button id="btnClear">모두 지우기</button></div>
   </section>
@@ -87,6 +88,12 @@ details.cl ul{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
         <label><input type="radio" name="total" value="15" checked><span>15초</span></label>
         <label><input type="radio" name="total" value="20"><span>20초</span></label>
         <label><input type="radio" name="total" value="30"><span>30초</span></label>
+      </div></div>
+    <div class="row"><div class="lab">한 컷 최소 시간 (사진·영상이 많으면 영상 길이가 늘어납니다)</div>
+      <div class="seg" id="optMin">
+        <label><input type="radio" name="mincut" value="2" checked><span>2초</span></label>
+        <label><input type="radio" name="mincut" value="3"><span>3초</span></label>
+        <label><input type="radio" name="mincut" value="0"><span>제한 없음</span></label>
       </div></div>
     <div class="row"><div class="lab">화면 맞춤 (세로 영상)</div>
       <div class="seg" id="optFit">
@@ -130,8 +137,12 @@ details.cl ul{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
 <div id="pool" aria-hidden="true"></div>
 
 <script>
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const CHANGELOG = [
+  { v:'1.0.1', d:'2026-12-21', items:[
+    '한 컷 최소 시간(2초·3초·제한 없음) 고르기 — 사진·영상이 많으면 컷이 빨리 넘어가는 대신 영상 길이가 늘어남',
+    '사진·영상을 화면으로 끌어다 놓아 넣기 (컴퓨터)'
+  ]},
   { v:'1.0.0', d:'2026-12-21', items:[
     '처음 만듦',
     '사진과 영상을 넣어 세로 영상(15·20·30초)으로 만들기',
@@ -148,7 +159,7 @@ const fmt = n => (Math.round(n * 10) / 10).toFixed(1);
 
 const items = [];
 let seq = 0, busy = false, cancelled = false, resultUrl = null, resultFile = null;
-const opt = { total: 15, fit: 'cover', h: 1280 };
+const opt = { total: 15, minCut: 2, fit: 'cover', h: 1280 };
 const FADE = 0.25, FPS = 30, PHOTO_MAX = 1920;
 
 /* ───────── 지원 여부 ───────── */
@@ -248,7 +259,7 @@ async function addFiles(fileList){
     } catch(e){ bad++; }
   }
   $('btnPick').disabled = false;
-  $('loadMsg').textContent = bad ? `${bad}개는 읽을 수 없어 넣지 못했습니다.` : '더 넣으려면 「사진·영상 고르기」를 다시 누르세요.';
+  $('loadMsg').textContent = bad ? `${bad}개는 읽을 수 없어 넣지 못했습니다.` : '더 넣으려면 「사진·영상 고르기」를 다시 누르거나 끌어다 놓으세요.';
   renderList();
 }
 
@@ -262,7 +273,9 @@ function removeItem(it){
    모든 조각이 같은 시간을 나눠 갖되, 영상이 그보다 짧으면 있는 만큼만 쓰고 남는 시간을 다른 조각에 돌린다 */
 function plan(){
   const segs = items.map(it => ({ it, dur:0, max: it.type === 'video' ? Math.max(0.3, it.dur - it.start - 0.05) : Infinity }));
-  let pending = segs.slice(), remain = opt.total;
+  // 한 컷이 최소 시간보다 짧아지면 전체 길이를 늘린다
+  const need = segs.reduce((a, s) => a + Math.min(opt.minCut, s.max), 0);
+  let pending = segs.slice(), remain = Math.max(opt.total, need);
   while (pending.length) {
     const share = remain / pending.length;
     const short = pending.filter(s => s.max < share);
@@ -270,7 +283,7 @@ function plan(){
     short.forEach(s => { s.dur = s.max; remain -= s.max; });
     pending = pending.filter(s => !short.includes(s));
   }
-  return { segs, total: segs.reduce((a, s) => a + s.dur, 0) };
+  return { segs, total: segs.reduce((a, s) => a + s.dur, 0), stretched: need > opt.total + 0.05 };
 }
 
 /* ───────── 목록 화면 ───────── */
@@ -317,7 +330,8 @@ function updatePlan(){
   });
   const np = items.filter(i => i.type === 'photo').length, nv = items.length - np;
   let msg = `사진 ${np}장, 영상 ${nv}개 → 약 ${fmt(p.total)}초 영상이 됩니다.`;
-  if (p.total < opt.total - 0.2) msg += ` (넣은 영상이 짧아서 ${opt.total}초보다 짧습니다. 사진이나 영상을 더 넣으면 채워집니다.)`;
+  if (p.stretched) msg += ` (한 컷을 ${opt.minCut}초 이상 보여 주려고 ${opt.total}초보다 길어졌습니다. ${opt.total}초로 맞추려면 ${Math.max(1, Math.floor(opt.total / opt.minCut))}개 이하로 넣어 주세요.)`;
+  else if (p.total < opt.total - 0.2) msg += ` (넣은 영상이 짧아서 ${opt.total}초보다 짧습니다. 사진이나 영상을 더 넣으면 채워집니다.)`;
   $('planMsg').textContent = msg;
 }
 
@@ -457,6 +471,14 @@ $('btnMake').onclick = make;
 $('btnCancel').onclick = () => { cancelled = true; };
 $('btnShare').onclick = async () => { try { await navigator.share({ files:[resultFile] }); } catch(e){} };
 document.querySelectorAll('input[name=total]').forEach(r => r.onchange = () => { opt.total = +r.value; updatePlan(); });
+document.querySelectorAll('input[name=mincut]').forEach(r => r.onchange = () => { opt.minCut = +r.value; updatePlan(); });
+/* 끌어다 놓기 */
+let dragDepth = 0;
+const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+document.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth++; $('dropCard').classList.add('drag'); });
+document.addEventListener('dragover', e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = busy ? 'none' : 'copy'; });
+document.addEventListener('dragleave', e => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) $('dropCard').classList.remove('drag'); });
+document.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); dragDepth = 0; $('dropCard').classList.remove('drag'); if (!busy) addFiles(e.dataTransfer.files); });
 document.querySelectorAll('input[name=fit]').forEach(r => r.onchange = () => { opt.fit = r.value; });
 document.querySelectorAll('input[name=q]').forEach(r => r.onchange = () => { opt.h = +r.value; });
 document.addEventListener('visibilitychange', () => { if (document.hidden && busy) $('workMsg').textContent = '화면을 벗어나서 잠시 멈췄을 수 있습니다. 결과가 이상하면 다시 만들어 주세요.'; });

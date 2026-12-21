@@ -1,7 +1,7 @@
 /* 스테이 클립 서비스 워커
    ▸ 네트워크 우선 (항상 최신본), 실패할 때만 저장본
    ▸ 외부 주소와 버전 확인 파일은 건드리지 않음 */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const CACHE = 'stayclip-' + VERSION;
 
 self.addEventListener('install', e => {
