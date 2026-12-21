@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>스테이 클립</title>
+<meta name="theme-color" content="#4a34c8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="스테이 클립">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--ink:#1c1a2e;--mut:#666380;--line:#dddaf0;--pri:#4a34c8;--soft:#eeebfc;--warn:#b34c00;--warnbg:#fff3e6;--ok:#1d7a46;--okbg:#e8f6ee}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+header{background:var(--pri);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:baseline;gap:10px}
+header h1{font-size:19px;margin:0;font-weight:700}
+header span{font-size:13px;opacity:.85}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:16px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;font-size:13px;align-items:center;justify-content:center;flex:none}
+button,.btn{font:600 16px/1 inherit;font-family:inherit;min-height:48px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;-webkit-tap-highlight-color:transparent}
+button.pri,.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+button.big{width:100%;min-height:56px;font-size:18px}
+button:disabled{opacity:.45;cursor:default}
+button.sm{min-height:40px;min-width:40px;padding:0 10px;font-size:15px}
+.hidden{display:none!important}
+.mut{color:var(--mut);font-size:14px}
+.note{border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.note.warn{background:var(--warnbg);color:var(--warn)}
+.note.ok{background:var(--okbg);color:var(--ok)}
+#updateBar{background:#1c1a2e;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:14px}
+#updateBar button{min-height:38px;background:#fff;color:#1c1a2e;font-size:14px}
+#list{list-style:none;margin:10px 0 0;padding:0}
+#list li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start}
+#list canvas{width:56px;height:56px;border-radius:8px;background:#000;flex:none}
+#list .info{flex:1;min-width:0}
+#list .t{font-weight:600;font-size:15px}
+#list .ops{display:flex;gap:4px;flex:none}
+#list input[type=range]{width:100%;margin:6px 0 0;height:32px;accent-color:var(--pri)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{flex:1;min-width:88px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:flex;min-height:46px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:15px;padding:0 8px;text-align:center;cursor:pointer}
+.seg input:checked+span{background:var(--pri);border-color:var(--pri);color:#fff}
+.seg input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.row{margin-bottom:12px}
+.row>.lab{font-size:14px;color:var(--mut);margin-bottom:5px}
+.stage{display:flex;justify-content:center;margin:10px 0}
+#cv,#result{width:min(240px,62vw);aspect-ratio:9/16;border-radius:12px;background:#000;display:block}
+#bar{height:10px;background:var(--soft);border-radius:5px;overflow:hidden;margin:10px 0}
+#bar i{display:block;height:100%;width:0;background:var(--pri)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btns>*{flex:1;min-width:130px}
+details.cl{border-top:1px solid var(--line);padding:8px 0}
+details.cl summary{cursor:pointer;font-weight:600;font-size:15px}
+details.cl ul{margin:6px 0 0;padding-left:20px;font-size:14px;color:var(--mut)}
+.b{font-size:12px;border-radius:6px;padding:2px 6px;font-weight:600}
+.b.ok{background:var(--okbg);color:var(--ok)}
+#pool{position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none}
+#pool video{width:2px;height:2px}
+</style>
+</head>
+<body>
+<div id="updateBar" class="hidden"><span>새 버전이 나왔습니다.</span><button id="btnUpdate">지금 업데이트</button></div>
+<header><h1>스테이 클립</h1><span id="verTag"></span></header>
+<main>
+  <div id="unsupported" class="note warn hidden">이 기기(브라우저)에서는 영상 만들기가 지원되지 않습니다. 크롬이나 사파리 최신 버전으로 열어 주세요.</div>
+
+  <section class="card">
+    <h2><span class="num">1</span>사진·영상 넣기</h2>
+    <button class="pri big" id="btnPick">사진·영상 고르기</button>
+    <input type="file" id="file" accept="image/*,video/*" multiple class="hidden">
+    <div class="mut" id="loadMsg" style="margin-top:8px">사진과 영상을 여러 개 한 번에 고를 수 있습니다. 넣은 순서대로 영상이 됩니다.</div>
+    <ul id="list"></ul>
+    <div class="btns hidden" id="listBtns" style="margin-top:8px"><button id="btnClear">모두 지우기</button></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>어떻게 만들까요</h2>
+    <div class="row"><div class="lab">영상 길이</div>
+      <div class="seg" id="optTotal">
+        <label><input type="radio" name="total" value="15" checked><span>15초</span></label>
+        <label><input type="radio" name="total" value="20"><span>20초</span></label>
+        <label><input type="radio" name="total" value="30"><span>30초</span></label>
+      </div></div>
+    <div class="row"><div class="lab">화면 맞춤 (세로 영상)</div>
+      <div class="seg" id="optFit">
+        <label><input type="radio" name="fit" value="cover" checked><span>꽉 채우기</span></label>
+        <label><input type="radio" name="fit" value="contain"><span>전체 보이기</span></label>
+      </div></div>
+    <div class="row"><div class="lab">화질</div>
+      <div class="seg" id="optQ">
+        <label><input type="radio" name="q" value="1280" checked><span>보통 (빠름)</span></label>
+        <label><input type="radio" name="q" value="1920"><span>높음 (PC 권장)</span></label>
+      </div></div>
+    <div class="mut" id="planMsg"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>영상 만들기</h2>
+    <button class="pri big" id="btnMake" disabled>영상 만들기</button>
+    <div id="work" class="hidden">
+      <div class="stage"><canvas id="cv" width="720" height="1280"></canvas></div>
+      <div id="bar"><i></i></div>
+      <div class="mut" id="workMsg">만드는 중입니다. 끝날 때까지 이 화면을 켜 두세요.</div>
+      <div class="btns" style="margin-top:8px"><button id="btnCancel">그만두기</button></div>
+    </div>
+    <div id="done" class="hidden">
+      <div class="stage"><video id="result" controls playsinline loop></video></div>
+      <div class="btns">
+        <a class="btn pri" id="btnSave" download>저장하기</a>
+        <button id="btnShare" class="hidden">공유·사진첩에 저장</button>
+      </div>
+      <div id="fmtMsg" class="note"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>앱 정보</h2>
+    <div class="mut" id="verInfo"></div>
+    <div class="mut">사진과 영상은 이 기기 안에서만 처리되고, 어디에도 올라가지 않습니다.</div>
+    <div id="changelog" style="margin-top:8px"></div>
+  </section>
+</main>
+<div id="pool" aria-hidden="true"></div>
+
+<script>
+const APP_VERSION = '1.0.0';
+const CHANGELOG = [
+  { v:'1.0.0', d:'2026-12-21', items:[
+    '처음 만듦',
+    '사진과 영상을 넣어 세로 영상(15·20·30초)으로 만들기',
+    '사진은 천천히 확대·축소되며 넘어가고, 영상은 쓸 부분의 시작 위치를 고를 수 있음',
+    '화면 맞춤(꽉 채우기·전체 보이기), 화질(보통·높음) 고르기',
+    '만든 영상 저장하기·공유하기'
+  ]}
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmt = n => (Math.round(n * 10) / 10).toFixed(1);
+
+const items = [];
+let seq = 0, busy = false, cancelled = false, resultUrl = null, resultFile = null;
+const opt = { total: 15, fit: 'cover', h: 1280 };
+const FADE = 0.25, FPS = 30, PHOTO_MAX = 1920;
+
+/* ───────── 지원 여부 ───────── */
+function pickMime(){
+  if (typeof MediaRecorder === 'undefined') return null;
+  const c = ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
+  for (const m of c) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch(e){} }
+  return null;
+}
+const SUPPORTED = !!pickMime() && !!HTMLCanvasElement.prototype.captureStream;
+
+/* ───────── 파일 넣기 ───────── */
+function kindOf(f){
+  if (f.type.startsWith('image/')) return 'photo';
+  if (f.type.startsWith('video/')) return 'video';
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (['jpg','jpeg','png','webp','gif','heic','heif','bmp'].includes(ext)) return 'photo';
+  if (['mp4','mov','m4v','webm','3gp','mkv','avi'].includes(ext)) return 'video';
+  return null;
+}
+
+function loadPhoto(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, PHOTO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        res({ type:'photo', name:file.name, src:c, w:c.width, h:c.height });
+      } catch(e){ rej(e); } finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('사진을 읽을 수 없습니다')); };
+    img.src = url;
+  });
+}
+
+function loadVideo(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), v = document.createElement('video');
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    v.preload = 'auto';
+    let settled = false;
+    const fail = () => { if (settled) return; settled = true; v.remove(); URL.revokeObjectURL(url); rej(new Error('영상을 읽을 수 없습니다')); };
+    const timer = setTimeout(fail, 20000);
+    v.onloadedmetadata = () => {
+      if (settled) return;
+      if (!isFinite(v.duration) || !v.videoWidth) { clearTimeout(timer); return fail(); }
+      settled = true; clearTimeout(timer);
+      res({ type:'video', name:file.name, v, url, dur:v.duration, start:0, w:v.videoWidth, h:v.videoHeight });
+    };
+    v.onerror = () => { clearTimeout(timer); fail(); };
+    $('pool').appendChild(v);
+    v.src = url; v.load();
+  });
+}
+
+function seekTo(v, t){
+  return new Promise(res => {
+    t = Math.max(0, Math.min(t, Math.max(0, v.duration - 0.05)));
+    if (Math.abs(v.currentTime - t) < 0.02 && v.readyState >= 2) return res();
+    let ok = false;
+    const fin = () => { if (ok) return; ok = true; v.removeEventListener('seeked', fin); res(); };
+    v.addEventListener('seeked', fin);
+    setTimeout(fin, 4000);
+    try { v.currentTime = t; } catch(e){ fin(); }
+  });
+}
+
+function drawThumb(it){
+  const c = it.thumb, x = c.getContext('2d'), src = it.type === 'photo' ? it.src : it.v;
+  const s = Math.max(c.width / it.w, c.height / it.h), dw = it.w * s, dh = it.h * s;
+  try { x.drawImage(src, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh); } catch(e){}
+}
+
+async function addFiles(fileList){
+  const files = Array.from(fileList || []);
+  if (!files.length || busy) return;
+  let bad = 0, n = 0;
+  $('btnPick').disabled = true;
+  for (const f of files) {
+    n++;
+    $('loadMsg').textContent = `불러오는 중… (${n} / ${files.length})`;
+    const kind = kindOf(f);
+    if (!kind) { bad++; continue; }
+    try {
+      const it = kind === 'photo' ? await loadPhoto(f) : await loadVideo(f);
+      it.id = ++seq;
+      it.thumb = document.createElement('canvas'); it.thumb.width = 112; it.thumb.height = 112;
+      if (it.type === 'video') await seekTo(it.v, Math.min(0.1, it.dur / 2));
+      drawThumb(it);
+      items.push(it);
+      renderList();
+    } catch(e){ bad++; }
+  }
+  $('btnPick').disabled = false;
+  $('loadMsg').textContent = bad ? `${bad}개는 읽을 수 없어 넣지 못했습니다.` : '더 넣으려면 「사진·영상 고르기」를 다시 누르세요.';
+  renderList();
+}
+
+function removeItem(it){
+  const i = items.indexOf(it); if (i < 0) return;
+  items.splice(i, 1);
+  if (it.type === 'video') { try { it.v.pause(); it.v.removeAttribute('src'); it.v.load(); } catch(e){} it.v.remove(); URL.revokeObjectURL(it.url); }
+}
+
+/* ───────── 시간 나누기 ─────────
+   모든 조각이 같은 시간을 나눠 갖되, 영상이 그보다 짧으면 있는 만큼만 쓰고 남는 시간을 다른 조각에 돌린다 */
+function plan(){
+  const segs = items.map(it => ({ it, dur:0, max: it.type === 'video' ? Math.max(0.3, it.dur - it.start - 0.05) : Infinity }));
+  let pending = segs.slice(), remain = opt.total;
+  while (pending.length) {
+    const share = remain / pending.length;
+    const short = pending.filter(s => s.max < share);
+    if (!short.length) { pending.forEach(s => s.dur = share); break; }
+    short.forEach(s => { s.dur = s.max; remain -= s.max; });
+    pending = pending.filter(s => !short.includes(s));
+  }
+  return { segs, total: segs.reduce((a, s) => a + s.dur, 0) };
+}
+
+/* ───────── 목록 화면 ───────── */
+function renderList(){
+  const ul = $('list'); ul.textContent = '';
+  items.forEach((it, i) => {
+    const li = document.createElement('li');
+    li.appendChild(it.thumb);
+    const info = document.createElement('div'); info.className = 'info';
+    info.innerHTML = `<div class="t">${i + 1}. ${it.type === 'photo' ? '사진' : '영상 (전체 ' + fmt(it.dur) + '초)'}</div><div class="mut" id="use${it.id}"></div>`;
+    if (it.type === 'video' && it.dur > 1) {
+      const r = document.createElement('input');
+      r.type = 'range'; r.min = 0; r.max = Math.max(0, it.dur - 1).toFixed(1); r.step = 0.1; r.value = it.start;
+      r.setAttribute('aria-label', '쓸 부분의 시작 위치');
+      let pend = false;
+      r.oninput = () => {
+        it.start = parseFloat(r.value) || 0; updatePlan();
+        if (pend || busy) return; pend = true;
+        seekTo(it.v, it.start).then(() => { pend = false; drawThumb(it); if (Math.abs(it.v.currentTime - it.start) > 0.15 && !busy) seekTo(it.v, it.start).then(() => drawThumb(it)); });
+      };
+      info.appendChild(r);
+    }
+    li.appendChild(info);
+    const ops = document.createElement('div'); ops.className = 'ops';
+    const mk = (txt, label, fn, dis) => { const b = document.createElement('button'); b.className = 'sm'; b.textContent = txt; b.setAttribute('aria-label', label); b.disabled = !!dis || busy; b.onclick = fn; ops.appendChild(b); };
+    mk('▲', '앞으로', () => { [items[i - 1], items[i]] = [items[i], items[i - 1]]; renderList(); }, i === 0);
+    mk('▼', '뒤로', () => { [items[i + 1], items[i]] = [items[i], items[i + 1]]; renderList(); }, i === items.length - 1);
+    mk('✕', '지우기', () => { removeItem(it); renderList(); });
+    li.appendChild(ops);
+    ul.appendChild(li);
+  });
+  $('listBtns').classList.toggle('hidden', !items.length);
+  $('btnMake').disabled = !items.length || busy || !SUPPORTED;
+  updatePlan();
+}
+
+function updatePlan(){
+  if (!items.length) { $('planMsg').textContent = '사진이나 영상을 먼저 넣어 주세요.'; return; }
+  const p = plan();
+  p.segs.forEach(s => {
+    const el = $('use' + s.it.id); if (!el) return;
+    el.textContent = s.it.type === 'photo' ? `${fmt(s.dur)}초 동안 보임` : `${fmt(s.it.start)}초부터 ${fmt(s.dur)}초 사용 — 아래 막대로 시작 위치 고르기`;
+    if (s.it.type === 'video' && s.it.dur <= 1) el.textContent = `${fmt(s.dur)}초 사용`;
+  });
+  const np = items.filter(i => i.type === 'photo').length, nv = items.length - np;
+  let msg = `사진 ${np}장, 영상 ${nv}개 → 약 ${fmt(p.total)}초 영상이 됩니다.`;
+  if (p.total < opt.total - 0.2) msg += ` (넣은 영상이 짧아서 ${opt.total}초보다 짧습니다. 사진이나 영상을 더 넣으면 채워집니다.)`;
+  $('planMsg').textContent = msg;
+}
+
+/* ───────── 그리기 ───────── */
+const tiny = document.createElement('canvas'); tiny.width = 27; tiny.height = 48;
+function paint(ctx, W, H, it, pr, idx){
+  const src = it.type === 'photo' ? it.src : it.v;
+  let z = 1;
+  if (it.type === 'photo') z = 1 + 0.08 * (idx % 2 ? 1 - pr : pr);
+  if (opt.fit === 'contain') {
+    const tx = tiny.getContext('2d'), ts = Math.max(tiny.width / it.w, tiny.height / it.h);
+    tx.drawImage(src, (tiny.width - it.w * ts) / 2, (tiny.height - it.h * ts) / 2, it.w * ts, it.h * ts);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tiny, 0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(0, 0, W, H);
+  }
+  const s = (opt.fit === 'contain' ? Math.min(W / it.w, H / it.h) : Math.max(W / it.w, H / it.h)) * z;
+  const dw = it.w * s, dh = it.h * s;
+  ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
+}
+
+/* ───────── 영상 만들기 ───────── */
+async function make(){
+  if (busy || !items.length) return;
+  const mime = pickMime();
+  if (!mime || !SUPPORTED) { alert('이 기기에서는 영상 만들기가 지원되지 않습니다.'); return; }
+  const p = plan();
+  busy = true; cancelled = false;
+  $('done').classList.add('hidden'); $('work').classList.remove('hidden');
+  $('btnMake').disabled = true; $('btnPick').disabled = true;
+  $('workMsg').textContent = '준비하는 중…'; $('bar').firstElementChild.style.width = '0';
+  renderList();
+  $('work').scrollIntoView({ block:'center', behavior:'smooth' });
+
+  const cv = $('cv'), H = opt.h, W = Math.round(H * 9 / 16);
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  const prev = document.createElement('canvas'); prev.width = W; prev.height = H;
+  const pctx = prev.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+
+  let rec = null, stream = null, wake = null, blob = null, err = null;
+  try {
+    for (const s of p.segs) if (s.it.type === 'video') { s.it.v.pause(); await seekTo(s.it.v, s.it.start); }
+    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch(e){}
+
+    stream = cv.captureStream(FPS);
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: H >= 1920 ? 12000000 : 7000000 });
+    const chunks = [];
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise(r => { rec.onstop = r; rec.onerror = e => { err = e.error || new Error('녹화 오류'); r(); }; });
+    rec.start();
+    $('workMsg').textContent = '만드는 중입니다. 끝날 때까지 이 화면을 켜 두세요.';
+
+    await new Promise(resolve => {
+      let i = 0, segT = 0, doneT = 0, stall = 0, last = performance.now(), hasPrev = false;
+      const enter = s => { if (s.it.type === 'video') { const pr = s.it.v.play(); if (pr && pr.catch) pr.catch(() => {}); } };
+      const leave = s => { if (s.it.type === 'video') s.it.v.pause(); };
+      const draw = s => {
+        try {
+          if (hasPrev && segT < FADE) { ctx.globalAlpha = 1; ctx.drawImage(prev, 0, 0); ctx.globalAlpha = Math.min(1, segT / FADE); }
+          paint(ctx, W, H, s.it, Math.min(1, segT / s.dur), i);
+        } catch(e){} finally { ctx.globalAlpha = 1; }
+      };
+      const frame = now => {
+        if (cancelled) return resolve();
+        const dt = Math.max(0, (now - last) / 1000); last = now;   // 실제 흐른 시간 그대로 (화면이 느려도 길이는 맞게)
+        let s = p.segs[i];
+        if (s.it.type === 'photo') segT += dt;
+        else {
+          const v = s.it.v, vt = v.currentTime - s.it.start;
+          if (vt > segT + 0.0005) { segT = vt; stall = 0; } else stall += dt;
+          if (v.ended || stall > 3) segT = s.dur;
+        }
+        if (segT >= s.dur) {
+          if (i + 1 >= p.segs.length) { segT = s.dur; draw(s); leave(s); $('bar').firstElementChild.style.width = '100%'; return resolve(); }
+          pctx.drawImage(cv, 0, 0); hasPrev = true;
+          leave(s); doneT += s.dur; i++; segT = 0; stall = 0; s = p.segs[i]; enter(s);
+        }
+        draw(s);
+        $('bar').firstElementChild.style.width = Math.min(100, (doneT + segT) / p.total * 100).toFixed(1) + '%';
+        requestAnimationFrame(frame);
+      };
+      enter(p.segs[0]);
+      requestAnimationFrame(frame);
+    });
+
+    await sleep(200);
+    if (rec.state !== 'inactive') rec.stop();
+    await stopped;
+    if (!cancelled && !err) {
+      blob = new Blob(chunks, { type: mime.split(';')[0] });
+      if (!blob.size) err = new Error('빈 파일');
+    }
+  } catch(e){ err = e; }
+  finally {
+    items.forEach(it => { if (it.type === 'video') { try { it.v.pause(); } catch(e){} } });
+    try { if (rec && rec.state !== 'inactive') rec.stop(); } catch(e){}
+    try { stream && stream.getTracks().forEach(t => t.stop()); } catch(e){}
+    try { wake && wake.release(); } catch(e){}
+    busy = false;
+    $('work').classList.add('hidden');
+    $('btnPick').disabled = false;
+    renderList();
+  }
+  if (cancelled) return;
+  if (err || !blob) { alert('영상을 만들지 못했습니다. 다시 시도해 주세요.\n(' + ((err && err.message) || '알 수 없는 오류') + ')'); return; }
+  showResult(blob);
+}
+
+function showResult(blob){
+  if (resultUrl) URL.revokeObjectURL(resultUrl);
+  const mp4 = blob.type.includes('mp4'), ext = mp4 ? 'mp4' : 'webm';
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  const name = `클립_${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.${ext}`;
+  resultUrl = URL.createObjectURL(blob);
+  try { resultFile = new File([blob], name, { type: blob.type }); } catch(e){ resultFile = null; }
+  $('result').src = resultUrl;
+  $('btnSave').href = resultUrl; $('btnSave').download = name;
+  let canShare = false;
+  try { canShare = !!(resultFile && navigator.canShare && navigator.canShare({ files:[resultFile] })); } catch(e){}
+  $('btnShare').classList.toggle('hidden', !canShare);
+  const mb = (blob.size / 1048576).toFixed(1);
+  $('fmtMsg').className = 'note ' + (mp4 ? 'ok' : 'warn');
+  $('fmtMsg').textContent = mp4
+    ? `MP4 파일로 만들어졌습니다 (${mb}MB). 저장한 뒤 네이버 클립에 올리시면 됩니다. 소리는 들어 있지 않습니다.`
+    : `이 기기에서는 WebM 형식으로만 만들어집니다 (${mb}MB). 네이버 클립에 올라가지 않을 수 있습니다.`;
+  $('done').classList.remove('hidden');
+  $('done').scrollIntoView({ block:'center', behavior:'smooth' });
+}
+
+/* ───────── 버튼 연결 ───────── */
+$('btnPick').onclick = () => $('file').click();
+$('file').onchange = e => { const f = Array.from(e.target.files); e.target.value = ''; addFiles(f); };
+$('btnClear').onclick = () => { if (busy) return; if (!confirm('넣은 사진·영상을 모두 지울까요?')) return; items.slice().forEach(removeItem); renderList(); };
+$('btnMake').onclick = make;
+$('btnCancel').onclick = () => { cancelled = true; };
+$('btnShare').onclick = async () => { try { await navigator.share({ files:[resultFile] }); } catch(e){} };
+document.querySelectorAll('input[name=total]').forEach(r => r.onchange = () => { opt.total = +r.value; updatePlan(); });
+document.querySelectorAll('input[name=fit]').forEach(r => r.onchange = () => { opt.fit = r.value; });
+document.querySelectorAll('input[name=q]').forEach(r => r.onchange = () => { opt.h = +r.value; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && busy) $('workMsg').textContent = '화면을 벗어나서 잠시 멈췄을 수 있습니다. 결과가 이상하면 다시 만들어 주세요.'; });
+
+/* ───────── 앱 정보·버전 ───────── */
+function cmpVer(a, b){ const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; }
+$('verTag').textContent = 'v' + APP_VERSION;
+$('verInfo').textContent = '스테이 클립 v' + APP_VERSION;
+$('changelog').innerHTML = CHANGELOG.map((c, i) => `<details class="cl" ${i === 0 ? 'open' : ''}><summary>v${c.v} · ${c.d} ${c.v === APP_VERSION ? '<span class="b ok">사용 중</span>' : ''}</summary><ul>${c.items.map(x => '<li>' + esc(x) + '</li>').join('')}</ul></details>`).join('');
+if (!SUPPORTED) $('unsupported').classList.remove('hidden');
+renderList();
+
+async function checkUpdate(){
+  if (!location.protocol.startsWith('http')) return;
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j && j.version && cmpVer(j.version, APP_VERSION) > 0) $('updateBar').classList.remove('hidden');
+  } catch(e){}
+}
+$('btnUpdate').onclick = async () => {
+  if (busy && !confirm('영상을 만드는 중입니다. 그만두고 업데이트할까요?')) return;
+  try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch(e){}
+  location.reload();
+};
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy) checkUpdate(); });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
